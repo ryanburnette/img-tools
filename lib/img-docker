@@ -41,32 +41,46 @@ img_mount_for() {
 # at its real path so relative paths work; mounts already covered by cwd are
 # skipped.
 img_run() {
-  cwd="$(pwd)"
-  mount_args=""
-  while test "${1:-}" = "--mount"; do
-    shift
-    m="$1"
-    shift
-    test "$m" = "/" && continue
-    if test "$cwd" != "/"; then
-      case "$m" in
-        "$cwd" | "$cwd"/*) continue ;;
-      esac
-    fi
-    case " $mount_args " in
-      *" -v $m:$m "*) continue ;;
-    esac
-    mount_args="$mount_args -v $m:$m"
-  done
-  cwd_mount=""
-  if test "$cwd" != "/"; then
-    cwd_mount="-v $cwd:$cwd"
+  b_cwd="$(pwd)"
+  b_command_count=$#
+  if test "$b_cwd" != /; then
+    set -- "$@" -v "$b_cwd:$b_cwd"
   fi
-  # shellcheck disable=SC2086
-  docker run --rm \
-    $cwd_mount \
-    $mount_args \
-    -w "$cwd" \
-    "${image_name}:${image_tag}" \
-    "$@"
+
+  # Append Docker options after the original arguments, keeping each path intact.
+  while test "$b_command_count" -gt 0 && test "$1" = --mount; do
+    b_mount="$2"
+    shift 2
+    b_command_count=$((b_command_count - 2))
+    case "$b_mount" in
+      / | "$b_cwd" | "$b_cwd"/*) continue ;;
+    esac
+    if ! fn_has_mount "$b_command_count" "$b_mount:$b_mount" "$@"; then
+      set -- "$@" -v "$b_mount:$b_mount"
+    fi
+  done
+  set -- "$@" -w "$b_cwd" "${image_name}:${image_tag}"
+
+  # Move the original command behind the Docker options.
+  while test "$b_command_count" -gt 0; do
+    b_arg="$1"
+    shift
+    set -- "$@" "$b_arg"
+    b_command_count=$((b_command_count - 1))
+  done
+  docker run --rm "$@"
+}
+
+fn_has_mount() {
+  a_skip="$1"
+  a_mount="$2"
+  shift 2
+  shift "$a_skip"
+  while test "$#" -gt 0; do
+    if test "$2" = "$a_mount"; then
+      return 0
+    fi
+    shift 2
+  done
+  return 1
 }

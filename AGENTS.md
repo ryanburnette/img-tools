@@ -43,9 +43,6 @@ pass it via `--mount` to every `img_run` call that touches that path.
 The cost: the container sees everything in the mounted directories. Document
 this for users; the README has the standard wording.
 
-Spaces in paths are not handled by the mount-args word-splitting in
-`img_run`. Don't introduce paths with spaces.
-
 ## Script conventions
 
 Every script at the repo root follows the same shape:
