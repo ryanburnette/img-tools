@@ -14,7 +14,7 @@ Usage: $(basename "$0") [-r] PATH...
 
 Normalize .jpe and .jpeg files to .jpg. Each PATH can be a file or a
 directory. With -r, directories are walked recursively. Source files are
-left in place; a sibling .jpg is created.
+left in place; a sibling .jpg is created. Existing JPG outputs cause an error.
 
 Non-matching files (including existing .jpg) are silently skipped (safe to
 call against a mixed directory).
@@ -48,8 +48,7 @@ quality="${IMG_JPG_QUALITY:-85}"
 
 fn_convert() {
   f="$1"
-  mount="$(img_mount_for "$f")"
-  img_run --mount "$mount" mogrify -auto-orient -format jpg -quality "$quality" "$f"
+  img_convert_to_jpg "$f" "$quality"
   echo "converted: $f -> ${f%.*}.jpg"
 }
 

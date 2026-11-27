@@ -14,7 +14,7 @@ Usage: $(basename "$0") [-r] PATH...
 
 Convert HEIC files to JPEG. Each PATH can be a file or a directory. With -r,
 directories are walked recursively. Source files are left in place; a
-sibling .jpg is created.
+sibling .jpg is created. Existing JPG outputs cause an error.
 
 Non-HEIC files are silently skipped (safe to call against a mixed directory).
 
@@ -47,8 +47,7 @@ quality="${IMG_JPG_QUALITY:-85}"
 
 fn_convert() {
   f="$1"
-  mount="$(img_mount_for "$f")"
-  img_run --mount "$mount" mogrify -auto-orient -format jpg -quality "$quality" "$f"
+  img_convert_to_jpg "$f" "$quality"
   echo "converted: $f -> ${f%.*}.jpg"
 }
 

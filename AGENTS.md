@@ -164,9 +164,8 @@ is the existing pattern in every script that writes JPEGs.
   (broad — needed to scrub tEXt/iTXt/XMP chunks where tools like Midjourney
   embed job IDs, prompts, and IPTC `DigitalSourceType`). If you extend to
   a new format, decide deliberately which behavior fits
-- `mogrify -format jpg FILE` writes a sibling `FILE.jpg` and does NOT
-  delete `FILE`. The `*-to-jpg` scripts rely on this — conversion is
-  additive, not destructive
+- The `*-to-jpg` scripts use `img_convert_to_jpg` to write sibling outputs.
+  The helper publishes each JPG with a hard link so existing outputs are preserved.
 
 ## Pre-commit
 

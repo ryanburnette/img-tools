@@ -101,6 +101,7 @@ IMG_JPG_QUALITY=92 heic-to-jpg *.HEIC
 ```
 
 - Auto-orients during conversion
+- Stops with an error if the destination already exists
 - Quality 85 (override with `IMG_JPG_QUALITY`)
 - Supported source extensions (case-insensitive):
   - `heic-to-jpg`: `.heic`

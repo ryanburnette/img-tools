@@ -84,3 +84,26 @@ fn_has_mount() {
   done
   return 1
 }
+
+img_convert_to_jpg() (
+  a_input="$(img_abs_path "$1")"
+  a_quality="$2"
+  b_parent="$(dirname "$a_input")"
+  b_input_name="$(basename "$a_input")"
+  b_stem="${b_input_name%.*}"
+  b_name="$b_stem.jpg"
+  b_output="$b_parent/$b_name"
+
+  if test -e "$b_output" || test -L "$b_output" ||
+     test -e "$b_parent/$b_stem.JPG" || test -L "$b_parent/$b_stem.JPG"; then
+    printf 'JPG output already exists for %s\n' "$1" >&2
+    exit 1
+  fi
+
+  b_temp="$(mktemp -d "$b_parent/.img-tools.XXXXXXXX")"
+  trap 'rm -rf "$b_temp"' 0
+  img_run --mount "$b_parent" magick "$a_input" -auto-orient -quality "$a_quality" "$b_temp/$b_name"
+
+  # Linking into the parent publishes the complete file without replacing a sibling.
+  ln "$b_temp/$b_name" "$b_parent/"
+)
