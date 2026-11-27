@@ -15,7 +15,7 @@ via a shared shell helper.
     expose PATH inside the container (directories mount themselves; files
     mount their parent)
   - `img_abs_path PATH` — canonicalize a path to absolute form
-- Use-case scripts at repo root call `img_run` with one or more `--mount`
+- Use-case scripts in `bin/` call `img_run` with one or more `--mount`
   flags per input path.
 - `work/` — gitignored scratch directory for inputs. Only `work/.gitkeep` is
   tracked.
@@ -45,17 +45,18 @@ this for users; the README has the standard wording.
 
 ## Script conventions
 
-Every script at the repo root follows the same shape:
+Every script in `bin/` follows the same shape:
 
 ```sh
 #!/bin/sh
 set -eu
 
 case "$0" in
-  /*) repo_dir="$(dirname "$0")" ;;
-  */*) repo_dir="$(cd "$(dirname "$0")" && pwd)" ;;
-  *) repo_dir="$(dirname "$(command -v "$0")")" ;;
+  /*) bin_dir="$(dirname "$0")" ;;
+  */*) bin_dir="$(cd "$(dirname "$0")" && pwd)" ;;
+  *) bin_dir="$(dirname "$(command -v "$0")")" ;;
 esac
+repo_dir="$(cd "$bin_dir/.." && pwd)"
 . "$repo_dir/lib/img-docker"
 
 usage() {
@@ -72,7 +73,7 @@ esac
 # ... script body, calling img_run with --mount ...
 ```
 
-The three-arm `case` resolves `repo_dir` whether the script was invoked by
+The three-arm `case` resolves `bin_dir` whether the script was invoked by
 absolute path, relative path, or via `PATH`. Keep this block intact.
 
 Every script supports `-h` and `--help`. The `usage` heredoc prints the
@@ -170,6 +171,6 @@ is the existing pattern in every script that writes JPEGs.
 ## Pre-commit
 
 - Dockerfile must build cleanly: `docker build -t img-tools .`
-- Smoke test from a fresh clone: `./identify <some_image>` should build
+- Smoke test from a fresh clone: `./bin/identify <some_image>` should build
   the image and print info
 - `shellcheck` and `shfmt` on any changed scripts

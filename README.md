@@ -17,18 +17,18 @@ docker build -t img-tools .
 
 ## Setup
 
-Add the repo directory to your `PATH`.
+Add the repo’s `bin/` directory to your `PATH`.
 
 Conventional shell:
 
 ```sh
-export PATH="/path/to/img-tools:$PATH"
+export PATH="/path/to/img-tools/bin:$PATH"
 ```
 
 For [pathman](https://webinstall.dev/pathman) users:
 
 ```sh
-pathman add /path/to/img-tools
+pathman add /path/to/img-tools/bin
 ```
 
 Then run any script from anywhere:
@@ -39,7 +39,7 @@ resize 800 *.jpg
 convert ~/Downloads
 ```
 
-Or run directly from the repo: `./heic-to-jpg *.HEIC`.
+Or run directly from the repo: `./bin/heic-to-jpg *.HEIC`.
 
 Every script accepts `-h` / `--help` and prints usage.
 

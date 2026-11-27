@@ -2,9 +2,9 @@
 set -eu
 
 case "$0" in
-  /*) repo_dir="$(dirname "$0")" ;;
-  */*) repo_dir="$(cd "$(dirname "$0")" && pwd)" ;;
-  *) repo_dir="$(dirname "$(command -v "$0")")" ;;
+  /*) bin_dir="$(dirname "$0")" ;;
+  */*) bin_dir="$(cd "$(dirname "$0")" && pwd)" ;;
+  *) bin_dir="$(dirname "$(command -v "$0")")" ;;
 esac
 
 usage() {
@@ -33,6 +33,6 @@ case "${1:-}" in
   '') usage >&2; exit 1 ;;
 esac
 
-"$repo_dir/heic-to-jpg" "$@"
-"$repo_dir/png-to-jpg" "$@"
-"$repo_dir/jpeg-to-jpg" "$@"
+"$bin_dir/heic-to-jpg" "$@"
+"$bin_dir/png-to-jpg" "$@"
+"$bin_dir/jpeg-to-jpg" "$@"

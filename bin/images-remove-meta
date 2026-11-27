@@ -2,10 +2,11 @@
 set -eu
 
 case "$0" in
-  /*) repo_dir="$(dirname "$0")" ;;
-  */*) repo_dir="$(cd "$(dirname "$0")" && pwd)" ;;
-  *) repo_dir="$(dirname "$(command -v "$0")")" ;;
+  /*) bin_dir="$(dirname "$0")" ;;
+  */*) bin_dir="$(cd "$(dirname "$0")" && pwd)" ;;
+  *) bin_dir="$(dirname "$(command -v "$0")")" ;;
 esac
+repo_dir="$(cd "$bin_dir/.." && pwd)"
 . "$repo_dir/lib/img-docker"
 
 usage() {
