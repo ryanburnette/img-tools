@@ -1,174 +1,58 @@
 # img-tools
 
-Docker-based image tools. No ImageMagick or exiftool installed on the host —
-everything runs inside a small Alpine container that builds on first use.
-
-## Requirements
-
-- Docker (Desktop on macOS, engine on Linux)
-- `git` to clone the repo
-
-The Docker image (`img-tools:latest`) builds automatically the first time you
-run any script. Rebuild manually after editing the Dockerfile:
-
-```sh
-docker build -t img-tools .
-```
+Convert, resize, and inspect images with ImageMagick and ExifTool in Docker.
+The wrappers build `img-tools:latest` automatically on first use.
 
 ## Setup
 
-Add the repo’s `bin/` directory to your `PATH`.
-
-Conventional shell:
+Start Docker, then add this checkout's `bin/` directory to your shell's PATH.
 
 ```sh
 export PATH="/path/to/img-tools/bin:$PATH"
 ```
 
-For [pathman](https://webinstall.dev/pathman) users:
+You can also run commands directly from the checkout, such as
+`./bin/heic-to-jpg --help`.
 
-```sh
-pathman add /path/to/img-tools/bin
-```
+## Commands
 
-Then run any script from anywhere:
+Run any command with `--help` for its arguments, options, and defaults.
 
-```sh
-heic-to-jpg *.HEIC
-resize 800 *.jpg
-convert ~/Downloads
-```
+| Command | What it does |
+| --- | --- |
+| `convert` | Convert a mix of HEIC, PNG, and JPEG files to `.jpg`. |
+| `heic-to-jpg`, `png-to-jpg`, `jpeg-to-jpg` | Convert one input format to `.jpg`. |
+| `resize` | Write a resized sibling image. |
+| `identify` | Display image information and metadata. |
+| `images-auto-orient` | Apply EXIF orientation to JPGs in place. |
+| `images-remove-meta` | Clear JPG orientation or strip PNG metadata in place. |
 
-Or run directly from the repo: `./bin/heic-to-jpg *.HEIC`.
+For example, copy photos into the gitignored `work/` directory and run
+`convert work/`. The JPG converters keep the source and stop if the
+destination exists. Keep a backup before running either in-place command.
 
-Every script accepts `-h` / `--help` and prints usage.
+The container can read and write the entire current directory and any
+additional directories needed to reach the inputs. A file argument exposes
+its parent directory.
 
-## How paths work
+## Development
 
-Each script mounts the directories containing your input paths into the
-container so the tools inside (`magick`, `exiftool`, `mogrify`, `identify`)
-can read and write them. Relative paths, absolute paths, and `~/...` paths
-all work — the script picks the right directories to mount based on what
-you pass in.
+Commands in `bin/` use POSIX sh with `set -eu`. Preserve invocation by
+absolute path, relative path, and PATH. Keep command-specific usage in
+`--help`. Help goes to stdout and usage errors go to stderr.
 
-### Security note
+Use `lib/img-docker` to run container commands. It binds the working
+directory and any additional input directories at the same paths inside
+the container, skips redundant mounts, and excludes the host root.
+Keep argv boundaries intact so paths with spaces work. The JPG helper
+publishes a completed sibling with a hard link so concurrent conversions
+can't replace an existing destination.
 
-The container sees the contents of your **current working directory** and
-the **parent directories of any path arguments you pass**. Don't run these
-tools from a directory whose contents you'd rather not expose, and don't
-pass paths into directories you don't want the container to read or modify.
+The Dockerfile installs the HEIC and JPEG delegates alongside ImageMagick.
+Keep the downloaded ExifTool launcher version aligned with Alpine's Perl
+module, and keep the image free of an entrypoint so wrappers can pass
+commands directly.
 
-## Working directory
-
-The `work/` directory is gitignored. Drop images there for processing so
-nothing in your camera roll or source folders gets touched:
-
-```sh
-cp ~/photos/*.HEIC work/
-convert work/
-```
-
-## Safety
-
-`images-auto-orient` and `images-remove-meta` rewrite files in place — no
-dry-run, no backup. Always have the originals backed up somewhere outside
-this workspace before running them.
-
-The other scripts (`heic-to-jpg`, `png-to-jpg`, `jpeg-to-jpg`, `convert`,
-`resize`) write new files alongside the input and never overwrite or remove
-the source.
-
-## Scripts
-
-### `heic-to-jpg`, `png-to-jpg`, `jpeg-to-jpg`
-
-Convert files of a specific source type to JPEG. Each PATH can be a file or
-a directory; with `-r`, directories are walked recursively. The source is
-left in place and a sibling `.jpg` is written. Files of other types are
-silently skipped, so it's safe to call against a mixed directory.
-
-```sh
-heic-to-jpg IMG_0001.HEIC IMG_0002.HEIC
-heic-to-jpg ~/Downloads/*.HEIC
-heic-to-jpg work/
-
-png-to-jpg ~/exports/
-png-to-jpg -r work/
-
-jpeg-to-jpg dropbox/*.jpeg          # normalize .jpe / .jpeg to .jpg
-
-IMG_JPG_QUALITY=92 heic-to-jpg *.HEIC
-```
-
-- Auto-orients during conversion
-- Stops with an error if the destination already exists
-- Quality 85 (override with `IMG_JPG_QUALITY`)
-- Supported source extensions (case-insensitive):
-  - `heic-to-jpg`: `.heic`
-  - `png-to-jpg`: `.png`
-  - `jpeg-to-jpg`: `.jpe`, `.jpeg`
-
-### `convert`
-
-Dispatcher that runs `heic-to-jpg`, `png-to-jpg`, and `jpeg-to-jpg` in
-sequence on the same `[-r] PATH...` arguments. Handy when you have a
-mixed directory and just want everything turned into JPGs.
-
-```sh
-convert work/
-convert -r ~/Downloads
-convert /tmp/photos/foo.HEIC /tmp/photos/bar.png
-```
-
-### `resize`
-
-Resize images, writing each output as `<name>-resized.<ext>`. Shrink-only:
-images smaller than the target are passed through without resampling.
-
-```sh
-resize 600 photo.jpg          # max 600px on the long edge
-resize photo.jpg              # default 1200px
-resize 1080 work/*.jpg
-IMG_JPG_QUALITY=92 resize 800 *.jpg
-```
-
-- Auto-orients based on EXIF
-- Quality 85 (override with `IMG_JPG_QUALITY`)
-
-### `identify`
-
-Print image info. Pass-through to ImageMagick's `identify`.
-
-```sh
-identify photo.jpg
-identify -verbose photo.png       # full metadata dump
-```
-
-Use `identify -verbose` to see EXIF, IPTC, XMP, and PNG text chunks —
-useful for confirming what metadata is embedded before stripping.
-
-### `images-auto-orient`
-
-Apply EXIF orientation to every `.jpg` in a directory, rotating pixels so
-the image is visually upright and clearing the orientation tag. Modifies
-files in place.
-
-```sh
-images-auto-orient work/photos
-images-auto-orient ~/photos/trip
-```
-
-### `images-remove-meta`
-
-Strip embedded metadata from `.jpg` and `.png` files in a directory.
-Modifies files in place.
-
-```sh
-images-remove-meta work/photos
-images-remove-meta ~/exports
-```
-
-- JPG: clears `Orientation` only (pairs with `images-auto-orient`)
-- PNG: strips all metadata (`exiftool -all=`), including tEXt/iTXt chunks
-  and XMP. Useful for scrubbing AI-generation tags (Midjourney job IDs,
-  IPTC `DigitalSourceType`, author, prompt) from PNG exports
+Run ShellCheck and shfmt on changed shell code. After Dockerfile changes,
+rebuild with `docker build -t img-tools .` and smoke-test with
+`./bin/identify IMAGE`.

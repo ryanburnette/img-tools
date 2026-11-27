@@ -13,7 +13,7 @@ Usage: $(basename "$0") [-r] PATH...
 
 Convert HEIC, PNG, JPE, and JPEG inputs to JPG. Each PATH can be a file or
 a directory. With -r, directories are walked recursively. Source files are
-left in place; a sibling .jpg is created.
+left in place; a sibling .jpg is created. Existing JPG outputs cause an error.
 
 Options:
   -r                Recurse into subdirectories
